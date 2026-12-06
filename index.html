@@ -11,20 +11,18 @@
 </head>
 <body>
 
-<!-- ============ LOGIN SCREEN ============ -->
-<div id="loginScreen">
-  <video autoplay muted loop id="bgVideo">
-    <source src="oceanvid.mp4" type="video/mp4">
-  </video>
+<!-- ============ LOGIN MODAL (opened from the Login button, top right) ============ -->
+<div id="loginModal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
   <div class="login-card">
+    <button class="modal-close" id="loginClose" type="button" aria-label="Close">✕</button>
     <div class="brand-mark">
       <img src="logotrihybrid.png" width="100" height="100">
       <div><div class="name">TRI‑HYBRID BUOY</div>
       <div class="sub">Energy Conversion with Environmental Monitoring</div></div>
     </div>
     <hr class="divider">
-    <h1>SIGN IN TO CONTINUE</h1>
-    <p class="hint">Sign in as admin to modify thresholds and device settings, or continue as a viewer to watch live readings.</p>
+    <h1 id="loginTitle">ADMIN LOGIN</h1>
+    <p class="hint">Sign in as admin to change thresholds and device settings. Viewers can see all live readings without signing in.</p>
     <div class="field">
       <label for="loginUser">Username</label>
       <input id="loginUser" type="text" placeholder="admin" autocomplete="username">
@@ -34,7 +32,7 @@
       <input id="loginPass" type="password" placeholder="••••••••" autocomplete="current-password">
     </div>
     <div class="login-msg" id="loginMsg"></div>
-    <button class="btn" id="loginBtn">Sign in</button>
+    <button class="btn" id="loginBtn">Sign in as admin</button>
     <div class="guest-row">
       <span>Just want to view live data?</span>
       <button class="btn ghost small" id="guestBtn">Continue as viewer</button>
@@ -48,7 +46,7 @@
   <aside class="sidebar">
     <div class="brand-mark">
        <img src="logotrihybrid.png" width="75" height="75">
-      <div><div class="name" style="font-size:15px;">TRI‑HYBRID BUOY</div><div class="sub">Energy Conversion with Environmental Monitoring</div></div>
+      <div><div class="name" style="font-size:20px;">TRI‑HYBRID BUOY</div><div class="sub">Energy Conversion with Environmental Monitoring</div></div>
     </div>
     <div class="mobile-nav-bar">
       <button class="mobile-nav-toggle" id="mobileNavToggle" type="button" aria-expanded="false" aria-controls="mobileNavMenu" aria-label="Open navigation menu">
@@ -71,10 +69,13 @@
       <div class="nav-label">ADMIN</div>
       <button class="nav-btn" data-page="admin"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a7.97 7.97 0 000-6l1.6-1.2-2-3.4-1.9.7a8 8 0 00-5.2-3L11.5 0h-3l-.4 2.1a8 8 0 00-5.2 3l-1.9-.7-2 3.4L.6 9a7.97 7.97 0 000 6l-1.6 1.2 2 3.4 1.9-.7a8 8 0 005.2 3l.4 2.1h3l.4-2.1a8 8 0 005.2-3l1.9.7 2-3.4z"/></svg>Site Settings</button>
     </div>
+    <!-- Login / logout shown only inside the mobile menu (phones) -->
+    <div class="nav-group mobile-account-group">
+      <button class="mobile-login-btn" id="mobileLoginBtn" type="button"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span id="mobileLoginText">Login</span></button>
+    </div>
     </div>
     <div class="sidebar-foot">
       <div class="who"><span class="dot"></span><div class="txt"><b id="whoName">Viewer</b><span id="whoRole">Read‑only session</span></div></div>
-      <span class="logout-link" id="logoutBtn">Sign out</span>
     </div>
   </aside>
 
@@ -82,9 +83,18 @@
     <div class="topbar">
       <div>
         <h2 id="pageTitle">HOME</h2>
-        <p id="pageSub">Live overview of the environmental monitoring station</p>
+        <p id="pageSub">Overview of the environmental monitoring station</p>
       </div>
-      <div class="status-chip"><span class="dot"></span><span id="clock">--:--:--</span></div>
+      <div class="topbar-right">
+        <div class="status-chip"><span class="dot"></span><span id="clock">--:--:--</span></div>
+        <div class="account-wrap">
+          <button class="btn small" id="accountBtn" type="button" aria-haspopup="true">Login</button>
+          <div class="account-menu" id="accountMenu">
+            <div class="menu-who"><b id="menuName">Admin</b><span>Administrator</span></div>
+            <button class="btn ghost small" id="logoutBtn" type="button">Switch to viewer</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- ---------------- HOME ---------------- -->
@@ -101,7 +111,7 @@
     <!-- ---------------- ENVIRONMENT ---------------- -->
     <section class="page" id="page-env">
       <div class="grid cols-4" id="envMetrics"></div>
-      <div class="section-title">24‑hour Trend</div>
+      <div class="section-title">Trend</div>
       <div class="toolbar">
         <select id="envChartSelect">
           <option value="humidity">Humidity</option>
@@ -109,6 +119,13 @@
           <option value="waterTemp">Water Temperature</option>
           <option value="ph">pH</option>
         </select>
+        <select id="envRange">
+          <option value="30">Last 30 minutes</option>
+          <option value="60">Last 1 hour</option>
+          <option value="1440" selected>Last 24 hours</option>
+        </select>
+        <button class="btn ghost small" id="sensorReadNow" type="button">Read sensors now</button>
+        <span id="sensorNextInfo" style="font-size:17px;color:var(--foam-dim);">Next reading in --:--</span>
       </div>
       <div class="chart-wrap"><canvas id="envChart"></canvas></div>
     </section>
@@ -130,14 +147,25 @@
       </div>
       <div class="section-title">Generation by Renewable Sources</div>
       <div class="grid cols-3" id="sourceCards"></div>
-      <div class="section-title">Combined generation — last hour</div>
+      <div class="toolbar" style="justify-content:space-between;margin-top:30px;">
+        <div class="section-title" id="powerTitle" style="margin:0;">Combined generation — last 1 hour</div>
+        <select id="powerRange">
+          <option value="30">Last 30 minutes</option>
+          <option value="60" selected>Last 1 hour</option>
+        </select>
+      </div>
       <div class="chart-wrap"><canvas id="powerChart"></canvas></div>
     </section>
 
     <!-- ---------------- CAMERA ---------------- -->
     <section class="page" id="page-camera">
       <div class="toolbar">
-        <span style="font-size:13px;color:var(--foam-dim);">4 feeds · station perimeter and equipment bay</span>
+        <select id="camInterval">
+          <option value="30" selected>Every 30 minutes (latest)</option>
+          <option value="60">Every 1 hour (summary)</option>
+        </select>
+        <button class="btn ghost small" id="camSnapNow" type="button">Snapshot now</button>
+        <span id="camNextInfo" style="font-size:17px;color:var(--foam-dim);">Next snapshot in --:--</span>
       </div>
       <div class="cam-grid" id="camGrid"></div>
     </section>
@@ -161,7 +189,7 @@
       <div class="table-scroll"><table id="logsTable"><thead><tr><th>Timestamp</th><th>Parameter</th><th>Value</th><th>Status</th></tr></thead><tbody></tbody></table></div>
       <div class="toolbar" style="justify-content:center;margin-top:16px;">
         <button class="btn ghost small" id="logsPrev">← Previous</button>
-        <span style="font-size:13px;color:var(--foam-dim);" id="logsPageInfo">Page 1</span>
+        <span style="font-size:17px;color:var(--foam-dim);" id="logsPageInfo">Page 1</span>
         <button class="btn ghost small" id="logsNext">Next →</button>
       </div>
     </section>
@@ -221,9 +249,21 @@
         </div>
       </div>
 
+      <div class="card" style="margin-bottom:20px;">
+        <h3 style="margin-bottom:6px;">Admins</h3>
+        <div class="desc" style="font-size:16px;color:var(--foam-dim);">Everyone listed here can log in as admin.</div>
+        <div id="adminList"></div>
+        <div class="settings-row" style="display:block;">
+          <div class="field"><label for="addAdminUser">Add admin: username</label><input type="text" id="addAdminUser" placeholder="e.g. juan" autocomplete="off"></div>
+          <div class="field"><label for="addAdminPass">Password</label><input type="password" id="addAdminPass" placeholder="At least 6 characters" autocomplete="new-password"></div>
+          <button class="btn small" id="addAdminBtn" type="button">Add admin</button>
+          <span id="adminListMsg" style="margin-left:12px;font-size:16px;color:var(--ok);"></span>
+        </div>
+      </div>
+
       <button class="btn danger small" id="saveThresholdsBtn">Save all settings</button>
-      <button class="btn ghost small" id="enablePushBtn" type="button">Enable notifications</button>
-      <span id="adminSaveMsg" style="margin-left:12px;font-size:13px;color:var(--ok);"></span>
+      <button class="btn ghost small" id="enablePushBtn" type="button">Get alerts on phone (ntfy)</button>
+      <span id="adminSaveMsg" style="margin-left:12px;font-size:17px;color:var(--ok);"></span>
     </section>
   </main>
 </div>
